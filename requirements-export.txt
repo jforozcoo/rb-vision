@@ -1,0 +1,8 @@
+# Model export and quantization: PC only (Linux x86_64 or macOS), separate venv.
+# Install CPU-only PyTorch first, otherwise litert-torch pulls the CUDA build:
+#   pip install torch==2.14.1 torchvision --index-url https://download.pytorch.org/whl/cpu
+ultralytics==8.4.219
+litert-torch>=0.10.0
+ai-edge-litert>=2.3.0
+ai-edge-quantizer>=0.10.0
+typer<0.29.0

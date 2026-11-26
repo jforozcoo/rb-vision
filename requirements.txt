@@ -1,0 +1,8 @@
+# Runtime: PC and Raspberry Pi (64-bit OS).
+# On the Pi, install CPU-only PyTorch first to avoid the CUDA build:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+ultralytics==8.4.219
+ncnn
+ai-edge-litert>=2.3.0
+opencv-python
+psutil

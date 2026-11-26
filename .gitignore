@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv*/
+
+# Models: regenerated with the export commands in README.md
+models/*
+!models/README.md
+
+# Ultralytics downloads and outputs
+datasets/
+runs/
+
+# Local recordings
+*.mp4
+*.avi
