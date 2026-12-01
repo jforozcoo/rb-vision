@@ -1,10 +1,8 @@
 # models/
 
-Model files are not versioned. Regenerate them from the repository root:
+Model files are not versioned. See "Reproduce" in the main README to
+download `yolo11n.pt` and export the LiteRT variants here:
 
-```bash
-yolo export model=yolo11n.pt format=ncnn imgsz=640
-```
-
-Then move the outputs here (`yolo11n.pt`, `yolo11n_ncnn_model/`, ...).
-LiteRT variants (FP32, dynamic INT8, static INT8) go here as well.
+- `yolo11n.tflite` FP32
+- `yolo11n_w8a32.tflite` dynamic INT8
+- `yolo11n_int8.tflite` static INT8
