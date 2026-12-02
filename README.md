@@ -92,3 +92,61 @@ python src/live_detect.py --model models/yolo11n.tflite --imgsz 320 --no-show --
 ```
 
 Repeat both with `models/yolo11n_w8a32.tflite` and `models/yolo11n_int8.tflite`.
+
+## Cell-phone detector (fine-tuning and distillation)
+
+YOLO11n specialized to a single class, cell phone, by fine-tuning it on
+COCO images with phones, with and without a YOLO11m teacher (knowledge
+distillation). Results on the Raspberry Pi, static INT8, 320×320 input,
+514 test images with 262 phones:
+
+| Model | mAP50 | mAP50-95 | Inference |
+|---|---|---|---|
+| YOLO11n, general | 0.347 | 0.237 | 46.0 ms |
+| Phone-only, fine-tuned | 0.469 | 0.296 | 45.7 ms |
+| Phone-only, distilled from YOLO11m | 0.443 | 0.291 | 45.9 ms |
+
+Demo: https://www.youtube.com/watch?v=lT1G8OpRVCQ
+
+### Train (PC with a CUDA GPU)
+
+Training uses a separate environment with GPU PyTorch and `ultralytics==8.4.219`.
+Build the data (downloads COCO val2017 and the ~4,800 train2017 images with a
+phone, about 1.8 GB). Training, hold-out, test and calibration images are
+disjoint, and none come from COCO128:
+
+```bash
+python src/make_trainset.py
+python src/make_phoneset.py
+```
+
+Train with phone labels only (`classes=67`), once without and once with the teacher:
+
+```bash
+yolo train model=models/yolo11n.pt data=data/phone.yaml classes=67 imgsz=320 epochs=20 batch=16 \
+  optimizer=AdamW lr0=0.0001 warmup_epochs=0 seed=0 project=runs/kd name=phone-finetune
+yolo train model=models/yolo11n.pt data=data/phone.yaml classes=67 imgsz=320 epochs=20 batch=16 \
+  optimizer=AdamW lr0=0.0001 warmup_epochs=0 seed=0 project=runs/kd name=phone-distill distill_model=yolo11m.pt
+```
+
+Copy each `weights/best.pt` (under `runs/detect/runs/kd/<name>/`) to
+`models/yolo11n_phone.pt` and `models/yolo11n_phone_distill.pt`.
+
+### Export (PC, `.venv-export`)
+
+Static INT8, calibrated on 100 phone images from the training split:
+
+```bash
+yolo export model=models/yolo11n_phone.pt format=litert imgsz=320 quantize=8 data=data/phone-calib.yaml
+yolo export model=models/yolo11n_phone_distill.pt format=litert imgsz=320 quantize=8 data=data/phone-calib.yaml
+```
+
+### Measure (Raspberry Pi)
+
+Copy the `.tflite` files, `data/phone-test.yaml`, and the test images and labels
+listed in `datasets/coco/rbv-phone-test.txt` (keeping the `datasets/coco/` layout). Then:
+
+```bash
+yolo val model=models/yolo11n_phone_int8.tflite data=data/phone-test.yaml classes=67 imgsz=320 batch=1
+python src/live_detect.py --model models/yolo11n_phone_int8.tflite --imgsz 320 --no-show --stream 8000 --max-frames 500
+```
